@@ -29,9 +29,47 @@ const FONT = [
   0xf0, 0x80, 0xf0, 0x80, 0x80, // F
 ];
 
+/** The 6 behaviours CHIP-8 interpreters disagree on. Each game expects one side of each. */
+export type Quirks = {
+  /** 8XY1 / 8XY2 / 8XY3 set VF to 0. */
+  vfReset: boolean;
+  /** FX55 / FX65 move I past the registers they store or load. */
+  memoryIncrement: boolean;
+  /** After a draw, the CPU waits for the next 60 Hz frame (limits drawing to 60 sprites a second). */
+  displayWait: boolean;
+  /** Sprites are cut off at the screen edges (otherwise they wrap around to the other side). */
+  clipping: boolean;
+  /** 8XY6 / 8XYE shift VY into VX (otherwise they shift VX in place). */
+  shiftUsesVY: boolean;
+  /** BNNN jumps to XNN + VX (otherwise NNN + V0). */
+  jumpUsesVX: boolean;
+};
+
+/** The original 1977 interpreter on the COSMAC VIP. What the Timendus quirks test expects for "CHIP-8". */
+export const VIP_QUIRKS: Quirks = {
+  vfReset: true,
+  memoryIncrement: true,
+  displayWait: true,
+  clipping: true,
+  shiftUsesVY: true,
+  jumpUsesVX: false,
+};
+
+/** Octo's defaults, which most games from the CHIP-8 Archive were written and tested with. */
+export const OCTO_QUIRKS: Quirks = {
+  vfReset: false,
+  memoryIncrement: true,
+  displayWait: false,
+  clipping: false,
+  shiftUsesVY: true,
+  jumpUsesVX: false,
+};
+
 export type Chip8Options = {
   /** Returns a byte 0-255. Injectable so CXNN can be tested. */
   random?: () => number;
+  /** Defaults to the COSMAC VIP's behaviour. */
+  quirks?: Partial<Quirks>;
 };
 
 const hex = (n: number, width: number) => n.toString(16).padStart(width, "0");
@@ -59,10 +97,17 @@ export class Chip8 {
   /** FX0A: the key seen pressed, waiting for its release. */
   private keyHeld: number | null = null;
   private readonly random: () => number;
+  /** Can be changed between games (setQuirks). */
+  quirks: Quirks;
 
   constructor(options: Chip8Options = {}) {
     this.random = options.random ?? (() => Math.floor(Math.random() * 256));
+    this.quirks = { ...VIP_QUIRKS, ...options.quirks };
     this.reset();
+  }
+
+  setQuirks(quirks: Partial<Quirks>): void {
+    this.quirks = { ...VIP_QUIRKS, ...quirks };
   }
 
   /** Power-on state, keeping the loaded program out (use loadRom). */
@@ -166,7 +211,7 @@ export class Chip8 {
         this.i = nnn;
         break;
       case 0xb:
-        this.pc = (nnn + v[0]) & 0xfff;
+        this.pc = (nnn + v[this.quirks.jumpUsesVX ? x : 0]) & 0xfff;
         break;
       case 0xc:
         v[x] = this.random() & nn;
@@ -194,6 +239,9 @@ export class Chip8 {
   /** 8XYN. The flag is written after the result, so VF as the target keeps the flag. */
   private arithmetic(x: number, y: number, n: number, unknown: () => Error): void {
     const v = this.v;
+    const vfReset = this.quirks.vfReset;
+    // Shifts read VY on the COSMAC VIP; later interpreters shift VX in place.
+    const shiftSource = this.quirks.shiftUsesVY ? v[y] : v[x];
     let flag: number;
     switch (n) {
       case 0x0:
@@ -202,15 +250,15 @@ export class Chip8 {
       // OR / AND / XOR reset VF on the COSMAC VIP.
       case 0x1:
         v[x] |= v[y];
-        v[0xf] = 0;
+        if (vfReset) v[0xf] = 0;
         return;
       case 0x2:
         v[x] &= v[y];
-        v[0xf] = 0;
+        if (vfReset) v[0xf] = 0;
         return;
       case 0x3:
         v[x] ^= v[y];
-        v[0xf] = 0;
+        if (vfReset) v[0xf] = 0;
         return;
       case 0x4: {
         const sum = v[x] + v[y];
@@ -226,14 +274,13 @@ export class Chip8 {
         flag = v[y] >= v[x] ? 1 : 0;
         v[x] = (v[y] - v[x]) & 0xff;
         break;
-      // Shifts read VY on the COSMAC VIP (later interpreters shift VX in place).
       case 0x6:
-        flag = v[y] & 1;
-        v[x] = v[y] >> 1;
+        flag = shiftSource & 1;
+        v[x] = shiftSource >> 1;
         break;
       case 0xe:
-        flag = (v[y] >> 7) & 1;
-        v[x] = (v[y] << 1) & 0xff;
+        flag = (shiftSource >> 7) & 1;
+        v[x] = (shiftSource << 1) & 0xff;
         break;
       default:
         throw unknown();
@@ -241,18 +288,25 @@ export class Chip8 {
     v[0xf] = flag;
   }
 
-  /** DXYN: XOR an N-row sprite from I at (vx, vy). The start wraps, the rest is clipped at the edges. */
+  /** DXYN: XOR an N-row sprite from I at (vx, vy). The start always wraps; the rest is clipped or wraps (quirk). */
   private draw(vx: number, vy: number, rows: number): void {
     const startX = vx % DISPLAY_WIDTH;
     const startY = vy % DISPLAY_HEIGHT;
+    const clip = this.quirks.clipping;
     let collision = 0;
     for (let row = 0; row < rows; row++) {
-      const y = startY + row;
-      if (y >= DISPLAY_HEIGHT) break;
+      let y = startY + row;
+      if (y >= DISPLAY_HEIGHT) {
+        if (clip) break;
+        y %= DISPLAY_HEIGHT;
+      }
       const bits = this.memory[(this.i + row) & 0xfff];
       for (let col = 0; col < 8; col++) {
-        const x = startX + col;
-        if (x >= DISPLAY_WIDTH) break;
+        let x = startX + col;
+        if (x >= DISPLAY_WIDTH) {
+          if (clip) break;
+          x %= DISPLAY_WIDTH;
+        }
         if ((bits >> (7 - col)) & 1) {
           const index = y * DISPLAY_WIDTH + x;
           if (this.display[index]) collision = 1;
@@ -262,7 +316,7 @@ export class Chip8 {
     }
     this.v[0xf] = collision;
     this.drawFlag = true;
-    this.waitingForFrame = true;
+    if (this.quirks.displayWait) this.waitingForFrame = true;
   }
 
   private misc(x: number, nn: number, address: number, unknown: () => Error): void {
@@ -304,11 +358,11 @@ export class Chip8 {
       // Store / load V0..VX; I moves past them on the COSMAC VIP.
       case 0x55:
         for (let r = 0; r <= x; r++) this.memory[(this.i + r) & 0xfff] = v[r];
-        this.i = (this.i + x + 1) & 0xfff;
+        if (this.quirks.memoryIncrement) this.i = (this.i + x + 1) & 0xfff;
         break;
       case 0x65:
         for (let r = 0; r <= x; r++) v[r] = this.memory[(this.i + r) & 0xfff];
-        this.i = (this.i + x + 1) & 0xfff;
+        if (this.quirks.memoryIncrement) this.i = (this.i + x + 1) & 0xfff;
         break;
       default:
         throw unknown();

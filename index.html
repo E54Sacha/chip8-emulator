@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>CHIP-8 emulator</title>
-    <meta name="description" content="A CHIP-8 emulator that runs 1970s games in your browser, written in TypeScript." />
+    <meta name="description" content="A CHIP-8 emulator that runs 1970s-style games in your browser, written in TypeScript." />
     <meta name="theme-color" content="#1b1408" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Crect width='8' height='8' fill='%231b1408'/%3E%3Cpath d='M1 1h2v2H1zM5 1h2v2H5zM3 3h2v2H3zM1 5h2v2H1zM5 5h2v2H5z' fill='%23ffb000'/%3E%3C/svg%3E" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -22,23 +22,28 @@
         <canvas id="screen" aria-label="CHIP-8 screen"></canvas>
       </div>
 
-      <div class="controls">
-        <label>
-          <span>Program</span>
-          <select id="rom"></select>
-        </label>
-        <button id="pause" type="button" aria-pressed="false">Pause</button>
-        <button id="reset" type="button">Restart</button>
+      <div class="deck">
+        <section class="panel" aria-label="Program">
+          <label class="pick">
+            <span>Program</span>
+            <select id="rom"></select>
+          </label>
+          <p id="hint" class="hint"></p>
+          <p id="credit" class="credit"></p>
+          <div class="buttons">
+            <button id="pause" type="button" aria-pressed="false">Pause</button>
+            <button id="reset" type="button">Restart</button>
+            <button id="sound" type="button" aria-pressed="true">Sound on</button>
+          </div>
+          <p id="status" class="status" role="status"></p>
+        </section>
+
+        <section class="pad" aria-labelledby="keys-title">
+          <h2 id="keys-title">Keypad</h2>
+          <p class="pad-help">The CHIP-8's 16 hex keys. Tap them, or use the keys shown on your keyboard.</p>
+          <div id="keypad" class="keypad"></div>
+        </section>
       </div>
-
-      <p id="hint" class="hint"></p>
-      <p id="status" class="status" role="status"></p>
-
-      <section class="help" aria-labelledby="keys-title">
-        <h2 id="keys-title">Keys</h2>
-        <p>The CHIP-8 had a 16-key hex keypad. Here it sits on the left of your keyboard.</p>
-        <div id="keys" class="keypad"></div>
-      </section>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

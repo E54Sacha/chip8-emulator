@@ -25,7 +25,7 @@ body {
 }
 
 main {
-  max-width: 760px;
+  max-width: 820px;
   margin: 0 auto;
   padding: 32px 16px 48px;
 }
@@ -72,24 +72,24 @@ header p {
     radial-gradient(ellipse at center, transparent 60%, rgb(0 0 0 / 0.45) 100%);
 }
 
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: end;
-  margin-top: 20px;
+/* Under the screen: the program panel and the keypad, side by side on wide screens. */
+.deck {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 28px;
+  margin-top: 24px;
+  align-items: start;
 }
 
-.controls label {
+.pick {
   display: grid;
   gap: 4px;
-  flex: 1 1 220px;
   color: var(--muted);
   font-size: 0.85rem;
 }
 
 select,
-button {
+.buttons button {
   min-height: 44px;
   padding: 8px 14px;
   border: 2px solid var(--edge);
@@ -99,18 +99,29 @@ button {
   font: 600 0.95rem var(--body);
 }
 
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
 button {
   cursor: pointer;
 }
 
-button:hover,
+.buttons button:hover,
 select:hover {
   border-color: var(--amber-dim);
 }
 
-button[aria-pressed="true"] {
-  border-color: var(--amber);
+.buttons button[aria-pressed="true"] {
+  border-color: var(--amber-dim);
   color: var(--amber);
+}
+
+#pause[aria-pressed="true"] {
+  border-color: var(--amber);
 }
 
 :focus-visible {
@@ -120,12 +131,17 @@ button[aria-pressed="true"] {
 
 .hint {
   margin: 14px 0 0;
-  color: var(--text);
+}
+
+.credit {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
 }
 
 .status {
   min-height: 1.6em;
-  margin: 4px 0 0;
+  margin: 8px 0 0;
   color: var(--muted);
 }
 
@@ -133,45 +149,116 @@ button[aria-pressed="true"] {
   color: var(--error);
 }
 
-.help {
-  margin-top: 28px;
-  padding-top: 20px;
-  border-top: 1px solid var(--edge);
-}
-
-.help h2 {
+.pad h2 {
   margin: 0;
   font: 2rem/1 var(--display);
   color: var(--amber);
 }
 
-.help p {
-  margin: 6px 0 14px;
+.pad-help {
+  max-width: 280px;
+  margin: 6px 0 12px;
   color: var(--muted);
+  font-size: 0.8rem;
 }
 
 /* CHIP-8 key in amber, the keyboard key that presses it in small text. */
 .keypad {
   display: grid;
-  grid-template-columns: repeat(4, 56px);
+  grid-template-columns: repeat(4, 64px);
   gap: 8px;
+  touch-action: none; /* no scrolling or zooming while playing */
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-.keypad span {
+.key {
   display: grid;
   place-items: center;
-  height: 56px;
+  align-content: center;
+  gap: 2px;
+  height: 64px;
+  padding: 0;
   border: 2px solid var(--edge);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--panel);
   color: var(--muted);
-  font-size: 0.75rem;
-  line-height: 1;
+  font: 0.75rem/1 var(--body);
+  box-shadow: 0 4px 0 #120c04;
+  transition: transform 60ms, box-shadow 60ms, background 60ms;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.keypad b {
+.key b {
   color: var(--amber);
-  font: 1.9rem/1 var(--display);
+  font: 2rem/1 var(--display);
+}
+
+.key:hover {
+  border-color: var(--amber-dim);
+}
+
+.key.down {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #120c04;
+  background: #4a3410;
+  border-color: var(--amber);
+}
+
+/* Phones: keypad right under the screen, full width, no keyboard hints. */
+@media (max-width: 640px) {
+  main {
+    padding-top: 16px;
+  }
+
+  header h1 {
+    font-size: 2.6rem;
+  }
+
+  header p {
+    margin-bottom: 14px;
+    font-size: 0.85rem;
+  }
+
+  .crt {
+    padding: 8px;
+    border-radius: 16px;
+  }
+
+  .crt::after {
+    inset: 8px;
+  }
+
+  .deck {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    margin-top: 16px;
+  }
+
+  .pad {
+    order: -1;
+  }
+
+  .pad h2,
+  .pad-help {
+    display: none;
+  }
+
+  .keypad {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  .key {
+    height: 60px;
+  }
+}
+
+/* Touch screens have no keyboard: hide the keyboard letters. */
+@media (hover: none) and (pointer: coarse) {
+  .key small {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

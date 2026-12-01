@@ -1,16 +1,28 @@
 // Runs real ROMs headless, the way the page does (12 instructions, then a 60 Hz tick, per frame).
 import { readFileSync } from "node:fs";
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { Chip8, DISPLAY_HEIGHT, DISPLAY_WIDTH } from "../src/core/chip8";
+import { ROMS } from "../src/roms";
 
-function runRom(file: string, frames: number): Chip8 {
-  const c = new Chip8();
-  c.loadRom(readFileSync(new URL(`../public/roms/${file}`, import.meta.url)));
+function runFrames(c: Chip8, frames: number) {
   for (let f = 0; f < frames; f++) {
     for (let s = 0; s < 12; s++) c.step();
     c.tickTimers();
   }
+}
+
+function runRom(file: string, frames: number): Chip8 {
+  const c = new Chip8();
+  c.loadRom(readFileSync(new URL(`../public/roms/${file}`, import.meta.url)));
+  runFrames(c, frames);
   return c;
+}
+
+/** Holds a key for a few frames, then releases it, like a person pressing it. */
+function press(c: Chip8, key: number) {
+  c.keys[key] = true;
+  runFrames(c, 4);
+  c.keys[key] = false;
 }
 
 /** The screen as text, # = pixel on. */
@@ -24,6 +36,49 @@ function ascii(c: Chip8): string {
   return rows.join("\n");
 }
 
+describe("every game in the picker", () => {
+  for (const rom of ROMS.filter((r) => r.kind === "game")) {
+    test(`${rom.title} runs 30 seconds with random key presses and draws something`, () => {
+      const c = new Chip8({ quirks: rom.quirks, random: seeded(1) });
+      c.loadRom(readFileSync(new URL(`../public/roms/${rom.file}`, import.meta.url)));
+      const keyRandom = seeded(2);
+      let lit = 0;
+      for (let f = 0; f < 60 * 30; f++) {
+        if (f % 10 === 0) c.keys.fill(false), (c.keys[Math.floor(keyRandom() / 16)] = true);
+        for (let s = 0; s < rom.speed; s++) c.step();
+        c.tickTimers();
+        lit = Math.max(lit, c.display.reduce((a, p) => a + p, 0));
+      }
+      expect(lit).toBeGreaterThan(0);
+    });
+  }
+});
+
+/** Same "random" bytes every run, so the test never flakes. */
+function seeded(seed: number) {
+  let s = seed;
+  return () => {
+    s = (s * 1103515245 + 12345) & 0x7fffffff;
+    return s >> 23;
+  };
+}
+
+// Timendus test suite. Each snapshot was checked by eye to show only check marks (no crosses) before being saved.
 test("IBM logo draws exactly the logo", () => {
   expect(ascii(runRom("tests/2-ibm-logo.ch8", 120))).toMatchSnapshot();
+});
+
+test("opcode test (corax+): every opcode gets a check mark", () => {
+  expect(ascii(runRom("tests/3-corax+.ch8", 300))).toMatchSnapshot();
+});
+
+test("flags test: every flag check passes", () => {
+  expect(ascii(runRom("tests/4-flags.ch8", 300))).toMatchSnapshot();
+});
+
+test("quirks test, CHIP-8 mode: all 6 quirks match the COSMAC VIP", () => {
+  const c = runRom("tests/5-quirks.ch8", 200);
+  press(c, 1); // menu: 1 = CHIP-8
+  runFrames(c, 600);
+  expect(ascii(c)).toMatchSnapshot();
 });
