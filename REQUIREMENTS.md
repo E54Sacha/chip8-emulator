@@ -69,10 +69,10 @@ Each day ends on something you can demo.
 
 ### Day 2: Real games, on your phone
 - [ ] Run the Timendus test ROMs (opcodes, flags, quirks, keypad) and fix them until all pass
-- [ ] Beep with Web Audio while the sound timer runs
-- [ ] Pick 5–8 public-domain or clearly licensed games, check and note each licence
-- [ ] Game picker, plus the keys for each game shown under the screen
-- [ ] On-screen 16-key touch keypad and a layout that works on a phone
+- [x] Beep with Web Audio while the sound timer runs
+- [x] Pick 5–8 public-domain or clearly licensed games, check and note each licence
+- [x] Game picker, plus the keys for each game shown under the screen
+- [x] On-screen 16-key touch keypad and a layout that works on a phone
 - [ ] First deploy on Vercel
 - [ ] Play a game on your phone
 - **Demo at the end of the day:** a live URL where you pick a game and play it on a computer or a phone
