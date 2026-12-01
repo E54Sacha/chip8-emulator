@@ -58,12 +58,12 @@ Things you'll be tempted to add, but won't in this version:
 Each day ends on something you can demo.
 
 ### Day 1: The CPU, test-first
-- [ ] Set up Vite, TypeScript, Vitest and CI
-- [ ] Memory, registers, stack, the font, loading a ROM at 0x200
-- [ ] All 35 opcodes, each with a test written first (red, then green)
-- [ ] 60 Hz delay and sound timers
-- [ ] Canvas screen (64 × 32 pixels, scaled up) and keyboard mapping (1234 / QWER / ASDF / ZXCV)
-- [ ] Run the IBM logo test ROM
+- [x] Set up Vite, TypeScript, Vitest and CI
+- [x] Memory, registers, stack, the font, loading a ROM at 0x200
+- [x] All 35 opcodes, each with a test written first (red, then green)
+- [x] 60 Hz delay and sound timers
+- [x] Canvas screen (64 × 32 pixels, scaled up) and keyboard mapping (1234 / QWER / ASDF / ZXCV)
+- [x] Run the IBM logo test ROM
 - [ ] Try it in your own browser, even if it does little
 - **Demo at the end of the day:** the IBM logo is drawn on screen, and the opcode tests are green
 
