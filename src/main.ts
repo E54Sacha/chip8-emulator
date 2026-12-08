@@ -21,7 +21,7 @@ const soundButton = $<HTMLButtonElement>("sound");
 const chip8 = new Chip8();
 const screen = new Screen($<HTMLCanvasElement>("screen"));
 const beeper = new Beeper();
-const keypad = new Keypad($("keypad"), chip8.keys, () => beeper.unlock());
+const keypad = new Keypad($("keypad"), chip8.keys);
 let current: Rom = ROMS[0];
 let rom: Uint8Array | null = null;
 let paused = false;
@@ -29,10 +29,25 @@ let crashed = false;
 
 bindKeyboard(chip8.keys);
 // Audio may only start after the visitor interacts with the page. On phones, touching down does not
-// count: only the end of a touch (pointerup, touchend, click) is allowed to start sound, so listen to all.
+// count: only the end of a touch (pointerup, touchend, click) is allowed to start sound. Starting audio
+// on a gesture that doesn't count can leave it stuck on iPhone, so pointerdown is left out on purpose.
 // Capture phase, so a handler that stops the event (like the keypad's) can't hide it.
-for (const type of ["keydown", "pointerdown", "pointerup", "touchend", "click"]) {
-  window.addEventListener(type, () => beeper.unlock(), { capture: true });
+for (const type of ["keydown", "pointerup", "touchend", "click"]) {
+  window.addEventListener(type, () => beeper.unlock(type), { capture: true });
+}
+
+// https://…/?debug shows the audio state and a test button, to debug sound on a phone.
+if (new URLSearchParams(location.search).has("debug")) {
+  const panel = document.createElement("div");
+  panel.className = "debug";
+  const text = document.createElement("pre");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = "Test tone (1 s)";
+  button.addEventListener("click", () => beeper.testTone());
+  panel.append(button, text);
+  document.body.append(panel);
+  setInterval(() => (text.textContent = beeper.describe()), 250);
 }
 
 // In development, `chip8` in the browser console is the running machine.

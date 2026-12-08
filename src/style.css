@@ -266,3 +266,22 @@ select:hover {
     transition: none !important;
   }
 }
+
+/* ?debug panel for sound on phones */
+.debug {
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 10;
+  padding: 8px;
+  border: 1px solid #3f3;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.85);
+  color: #3f3;
+  font: 12px/1.4 ui-monospace, monospace;
+}
+.debug pre {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+}
