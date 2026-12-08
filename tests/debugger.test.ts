@@ -1,4 +1,7 @@
 // The MCP server's tools, tested without the MCP layer.
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { inflateSync } from "node:zlib";
 import { describe, expect, test } from "vitest";
 import { Debugger } from "../mcp/debugger.ts";
@@ -18,6 +21,17 @@ describe("load_rom", () => {
     expect(d.loadRom("br8kout.ch8")).toMatch(/Loaded Br8kout/);
     expect(d.speed).toBe(7);
     expect(d.machine.quirks.displayWait).toBe(false);
+  });
+
+  test("a path works only for a .ch8 file inside the project", () => {
+    const d = new Debugger();
+    expect(d.loadRom("public/roms/tests/2-ibm-logo.ch8")).toMatch(/Loaded 2-ibm-logo.ch8 \(132 bytes\)/);
+    expect(() => d.loadRom("package.json")).toThrow(/only \.ch8 files/);
+    const outside = join(mkdtempSync(join(tmpdir(), "chip8-")), "game.ch8");
+    writeFileSync(outside, program(0x1200));
+    expect(() => d.loadRom(outside)).toThrow(/Refused: the \.ch8 file must be inside the project folder/);
+    expect(() => d.loadRom("C:/Windows/win.ini")).toThrow(/only \.ch8 files/);
+    expect(() => d.loadRom("\\\\server\\share\\game.ch8")).toThrow(/network or device paths/);
   });
 
   test("an unknown name lists what exists", () => {

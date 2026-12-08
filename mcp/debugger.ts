@@ -1,7 +1,7 @@
 // What the MCP tools do, on the same CPU core as the page. Every method returns plain text for Claude
 // (or throws an Error whose message says what to do instead). server.ts only wires these to MCP.
-import { existsSync, readFileSync } from "node:fs";
-import { basename } from "node:path";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { basename, extname, isAbsolute, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Chip8, DISPLAY_HEIGHT, DISPLAY_WIDTH, MEMORY_SIZE } from "../src/core/chip8.ts";
 import { disassemble } from "../src/core/disasm.ts";
@@ -9,6 +9,7 @@ import { ROMS } from "../src/roms.ts";
 import { screenToPng } from "./png.ts";
 
 const ROMS_DIR = fileURLToPath(new URL("../public/roms/", import.meta.url));
+const PROJECT_DIR = realpathSync(fileURLToPath(new URL("..", import.meta.url)));
 const DEFAULT_SPEED = 12;
 const TAP_FRAMES = 4;
 
@@ -37,13 +38,14 @@ export class Debugger {
       const quirks = Object.entries(rom.quirks).map(([k, v]) => `${k}=${v ? "on" : "off"}`).join(", ");
       return `Loaded ${rom.title} (${bytes.length} bytes) at 0x200. Speed: ${rom.speed} instructions per frame. Quirks: ${quirks}.\n${this.next()}`;
     }
-    if (existsSync(name)) {
-      const bytes = readFileSync(name);
-      this.loadProgram(bytes, basename(name));
-      return `Loaded ${basename(name)} (${bytes.length} bytes) at 0x200. Speed: ${DEFAULT_SPEED} instructions per frame, COSMAC VIP quirks.\n${this.next()}`;
+    const file = safeRomPath(name);
+    if (file) {
+      const bytes = readFileSync(file);
+      this.loadProgram(bytes, basename(file));
+      return `Loaded ${basename(file)} (${bytes.length} bytes) at 0x200. Speed: ${DEFAULT_SPEED} instructions per frame, COSMAC VIP quirks.\n${this.next()}`;
     }
     const names = ROMS.map((r) => `${r.title} (${r.kind})`).join(", ");
-    throw new Error(`No ROM called "${name}". Available: ${names}. A path to a .ch8 file also works.`);
+    throw new Error(`No ROM called "${name}". Available: ${names}. A path to a .ch8 file inside the project also works.`);
   }
 
   /** Loads raw bytes (for tests, and used by loadRom). */
@@ -251,6 +253,24 @@ export class Debugger {
     const diff = Object.keys(after).filter((k) => after[k] !== before[k]).map((k) => `${k} ${before[k]}→${after[k]}`);
     return diff.length ? `Changed: ${diff.join(", ")}` : "";
   }
+}
+
+/**
+ * A path load_rom may read, or null if nothing is there. Only .ch8 files inside the project, so a confused
+ * or injected tool call can't read other files (dump_memory would hand their bytes back). Throws on a
+ * path that is refused.
+ */
+function safeRomPath(name: string): string | null {
+  if (/^(\\\\|\/\/)/.test(name)) throw new Error("Refused: network or device paths can't be loaded.");
+  if (extname(name).toLowerCase() !== ".ch8") {
+    if (/[\\/]/.test(name) || existsSync(name)) throw new Error("Refused: load_rom reads only .ch8 files.");
+    return null; // a plain name that isn't a ROM title: the caller lists the titles
+  }
+  if (!existsSync(name)) return null;
+  const real = realpathSync(name);
+  const inside = relative(PROJECT_DIR, real);
+  if (inside.startsWith("..") || isAbsolute(inside)) throw new Error("Refused: the .ch8 file must be inside the project folder.");
+  return real;
 }
 
 /** "8xx5" → a test on opcodes. */
