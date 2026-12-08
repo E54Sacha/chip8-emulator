@@ -92,8 +92,8 @@ export class Chip8 {
   /** True when the screen changed since the page last drew it; the page resets it. */
   drawFlag = false;
 
-  /** Display wait: after a draw, the CPU pauses until the next 60 Hz frame. */
-  private waitingForFrame = false;
+  /** Display wait: after a draw, the CPU pauses until the next 60 Hz frame. Read it, don't set it. */
+  waitingForFrame = false;
   /** FX0A: the key seen pressed, waiting for its release. */
   private keyHeld: number | null = null;
   private readonly random: () => number;
@@ -147,6 +147,15 @@ export class Chip8 {
   /** The opcode at PC, without running it (for the debugger). */
   peekOpcode(): number {
     return (this.memory[this.pc & 0xfff] << 8) | this.memory[(this.pc + 1) & 0xfff];
+  }
+
+  /**
+   * For the debugger's Step: runs exactly one instruction. If the CPU is waiting for the next frame
+   * (display wait), that frame passes first, timers included, so Step never looks stuck.
+   */
+  stepInstruction(): void {
+    if (this.waitingForFrame) this.tickTimers();
+    this.step();
   }
 
   /** Fetch, decode and execute one instruction. Does nothing while waiting for the next frame. */

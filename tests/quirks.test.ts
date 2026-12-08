@@ -54,3 +54,36 @@ test("Octo's defaults: no VF reset, I moves, no display wait, sprites wrap, shif
     jumpUsesVX: false,
   });
 });
+
+describe("stepInstruction (the debugger's Step)", () => {
+  const load = (words: number[]) => {
+    const c = new Chip8();
+    c.loadRom(Uint8Array.from(words.flatMap((w) => [w >> 8, w & 0xff])));
+    return c;
+  };
+
+  test("after a draw, step() waits for the next frame but stepInstruction() lets it pass and runs the next instruction", () => {
+    const c = load([0xa300, 0xd011, 0x6105]);
+    c.step();
+    c.step(); // the draw: the CPU now waits for the next frame
+    c.step();
+    expect(c.v[1]).toBe(0); // plain step: nothing ran
+    expect(c.waitingForFrame).toBe(true);
+    c.stepInstruction();
+    expect(c.v[1]).toBe(5);
+    expect(c.waitingForFrame).toBe(false);
+  });
+
+  test("letting the frame pass also counts the timers down once", () => {
+    const c = load([0x6005, 0xf015, 0xa300, 0xd011, 0x6105]);
+    for (let s = 0; s < 4; s++) c.stepInstruction(); // ends on the draw
+    c.stepInstruction();
+    expect(c.delayTimer).toBe(4);
+  });
+
+  test("with no wait, stepInstruction() is exactly one step()", () => {
+    const c = load([0x6105, 0x6206]);
+    c.stepInstruction();
+    expect([c.v[1], c.v[2], c.pc]).toEqual([5, 0, 0x202]);
+  });
+});
