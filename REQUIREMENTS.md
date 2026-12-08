@@ -73,7 +73,7 @@ Each day ends on something you can demo.
 - [x] Pick 5–8 public-domain or clearly licensed games, check and note each licence
 - [x] Game picker, plus the keys for each game shown under the screen
 - [x] On-screen 16-key touch keypad and a layout that works on a phone
-- [ ] First deploy on Vercel
+- [x] First deploy on Vercel
 - [ ] Play a game on your phone
 - **Demo at the end of the day:** a live URL where you pick a game and play it on a computer or a phone
 
