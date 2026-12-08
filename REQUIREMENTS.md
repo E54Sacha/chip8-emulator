@@ -96,7 +96,7 @@ Each day ends on something you can demo.
 - **Demo at the end of the morning:** the same features, nicer to use
 
 **Afternoon, ship**
-- [ ] README with the demo GIF, the MCP clip, how to run it, and ROM credits
+- [x] README with the demo GIF, the MCP clip, how to run it, and ROM credits
 - [ ] Portfolio card with the embedded player (add-project-to-portfolio)
 - [ ] Make the repo public (go-public)
 - **Demo at the end of the day:** the emulator is playable from the portfolio, and the repo is public
