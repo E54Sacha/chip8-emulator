@@ -11,8 +11,12 @@ export class Beeper {
 
   /** Call from a click or key handler. */
   unlock(): void {
+    // iPhone: "playback" lets the beep play even when the silent switch is on (Safari 17+).
+    const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+    if (session) session.type = "playback";
     if (this.context) {
-      if (this.context.state === "suspended") void this.context.resume();
+      // "suspended" until a gesture the browser accepts; "interrupted" on iPhone after a call or Siri.
+      if (this.context.state !== "running") void this.context.resume();
       return;
     }
     const Context = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;

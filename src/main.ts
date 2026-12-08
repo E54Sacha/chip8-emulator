@@ -28,9 +28,12 @@ let paused = false;
 let crashed = false;
 
 bindKeyboard(chip8.keys);
-// Audio may only start after the visitor interacts with the page.
-window.addEventListener("keydown", () => beeper.unlock());
-window.addEventListener("pointerdown", () => beeper.unlock());
+// Audio may only start after the visitor interacts with the page. On phones, touching down does not
+// count: only the end of a touch (pointerup, touchend, click) is allowed to start sound, so listen to all.
+// Capture phase, so a handler that stops the event (like the keypad's) can't hide it.
+for (const type of ["keydown", "pointerdown", "pointerup", "touchend", "click"]) {
+  window.addEventListener(type, () => beeper.unlock(), { capture: true });
+}
 
 // In development, `chip8` in the browser console is the running machine.
 if (import.meta.env.DEV) Object.assign(window, { chip8 });
