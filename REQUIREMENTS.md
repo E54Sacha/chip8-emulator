@@ -78,9 +78,9 @@ Each day ends on something you can demo.
 - **Demo at the end of the day:** a live URL where you pick a game and play it on a computer or a phone
 
 ### Day 3: See inside the CPU, and let Claude debug it
-- [ ] Viewer next to the screen: registers V0–VF, I, PC, stack, timers, memory around the PC
-- [ ] Pause, step one instruction, resume
-- [ ] MCP server using the same core: `load_rom`, `step`, `read_registers`, `dump_memory`, `screenshot_display`
+- [x] Viewer next to the screen: registers V0–VF, I, PC, stack, timers, memory around the PC
+- [x] Pause, step one instruction, resume
+- [x] MCP server using the same core: `load_rom`, `step`, `read_registers`, `dump_memory`, `screenshot_display`
 - [ ] Register it in Claude Code and use it to find a bug that was planted on purpose
 - [ ] Record the clip of Claude finding that bug
 - **Demo at the end of the day:** pause a game and step through it in the browser; Claude finds the planted bug through the MCP server
