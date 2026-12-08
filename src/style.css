@@ -475,6 +475,70 @@ select:hover {
   }
 }
 
+/* ?embed: the compact player inside the portfolio card. Keyboard only; the card links to the full page. */
+.embed body {
+  background: var(--bg);
+}
+
+.embed main {
+  display: block;
+  max-width: none;
+  padding: 10px;
+}
+
+.embed header,
+.embed .pad,
+.embed .cpu,
+.embed #step,
+.embed .credit {
+  display: none;
+}
+
+.embed .crt {
+  padding: 8px;
+  border-radius: 14px;
+}
+
+.embed .crt::after {
+  inset: 8px;
+}
+
+.embed .deck {
+  display: block;
+  margin-top: 10px;
+}
+
+.embed .pick {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 10px;
+}
+
+.embed select {
+  min-width: 0;
+  width: 100%;
+}
+
+.embed .hint {
+  margin-top: 8px;
+  font-size: 0.85rem;
+}
+
+.embed .buttons {
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.embed .buttons button {
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: 0.85rem;
+}
+
+.embed .status:empty {
+  display: none;
+}
+
 /* ?debug panel for sound on phones */
 .debug {
   position: fixed;
