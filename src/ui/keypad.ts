@@ -6,7 +6,7 @@ export class Keypad {
   private readonly buttons: HTMLButtonElement[] = [];
   private readonly shown: boolean[] = new Array(16).fill(false);
 
-  constructor(container: HTMLElement, keys: boolean[], onPress?: () => void) {
+  constructor(container: HTMLElement, keys: boolean[]) {
     const presser = keyPresser(keys);
     for (const key of KEYPAD_ROWS.flat()) {
       const button = document.createElement("button");
@@ -25,7 +25,6 @@ export class Keypad {
       button.addEventListener("pointerdown", (event) => {
         event.preventDefault();
         button.setPointerCapture(event.pointerId);
-        onPress?.();
         presser.press(key);
       });
       const release = () => presser.release(key);

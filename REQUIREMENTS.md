@@ -87,7 +87,12 @@ Each day ends on something you can demo.
 
 ### Day 4: Polish, then ship
 **Morning, polish slot (~3.5 h)**
-- [ ] Fixes and upgrades found by using it for real, added here as you find them
+- [x] Fixes and upgrades found by using it for real, added here as you find them
+  - [x] Beep kept playing in a hidden tab (the animation loop that turns it off is paused there)
+  - [x] Switching games fast on a slow connection could run the wrong ROM with the other game's settings
+  - [x] MCP: `run_frames` counted frame-wait slots as instructions
+  - [x] MCP: addresses must be hex strings (Claude sent `330` meaning hex during the bug hunt)
+  - [x] Sound on iPhone (unlock on the end of a tap, play through the silent switch)
 - **Demo at the end of the morning:** the same features, nicer to use
 
 **Afternoon, ship**

@@ -209,7 +209,10 @@ export class Debugger {
   }
 
   private frame(): void {
-    for (let s = 0; s < this.speed && !this.crashed; s++) this.guarded(() => this.machine.step());
+    for (let s = 0; s < this.speed && !this.crashed; s++) {
+      // A slot spent waiting for the next frame (display wait) runs nothing, so it isn't counted.
+      this.guarded(() => this.machine.step(), !this.machine.waitingForFrame);
+    }
     this.machine.tickTimers();
     this.frames++;
   }

@@ -40,6 +40,10 @@ for (const type of ["keydown", "pointerup", "touchend", "click"]) {
   window.addEventListener(type, () => beeper.unlock(type), { capture: true });
 }
 
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) beeper.sleep();
+});
+
 // https://…/?debug shows the audio state and a test button, to debug sound on a phone.
 if (new URLSearchParams(location.search).has("debug")) {
   const panel = document.createElement("div");
@@ -65,16 +69,28 @@ for (const [kind, label] of [["game", "Games"], ["test", "Test programs"]] as co
   picker.append(group);
 }
 
+/** Bumped by every load, so a slow download that finishes after a newer pick is thrown away. */
+let latestLoad = 0;
+
 async function load(index: number) {
-  current = ROMS[index];
+  const id = ++latestLoad;
+  const wanted = ROMS[index];
+  current = wanted;
   picker.value = String(index);
   showHint();
-  credit.textContent = current.kind === "game" ? `By ${current.author}, public domain (CC0).` : `By ${current.author}, GPL-3.0.`;
-  setStatus(`Loading ${current.title}…`);
-  const response = await fetch(`${import.meta.env.BASE_URL}roms/${current.file}`);
-  if (!response.ok) return setStatus(`Couldn't load ${current.title} (error ${response.status}). Pick it again to retry.`, true);
-  rom = new Uint8Array(await response.arrayBuffer());
-  start();
+  credit.textContent = wanted.kind === "game" ? `By ${wanted.author}, public domain (CC0).` : `By ${wanted.author}, GPL-3.0.`;
+  setStatus(`Loading ${wanted.title}…`);
+  try {
+    const response = await fetch(`${import.meta.env.BASE_URL}roms/${wanted.file}`);
+    if (id !== latestLoad) return;
+    if (!response.ok) return setStatus(`Couldn't load ${wanted.title} (error ${response.status}). Pick it again to retry.`, true);
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (id !== latestLoad) return;
+    rom = bytes;
+    start();
+  } catch {
+    if (id === latestLoad) setStatus(`Couldn't load ${wanted.title}: no connection? Pick it again to retry.`, true);
+  }
 }
 
 // Touch screens show the CHIP-8 key ("7"), keyboards the key to press ("A").

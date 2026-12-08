@@ -48,6 +48,16 @@ export class Beeper {
     this.gain.gain.setTargetAtTime(play ? VOLUME : 0, this.context.currentTime, 0.005);
   }
 
+  /**
+   * Call when the tab is hidden. The page's animation loop (which calls update) stops in a hidden tab, so a
+   * beep that was on would otherwise play until the visitor comes back. The silent loop pauses too; the next
+   * tap or key press restarts it.
+   */
+  sleep(): void {
+    this.update(false);
+    this.silence?.pause();
+  }
+
   /** One second of louder beep on its own oscillator, for the ?debug panel. Call from a click. */
   testTone(): void {
     this.unlock("test button");

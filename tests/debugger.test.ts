@@ -83,6 +83,14 @@ describe("run_frames", () => {
   });
 });
 
+test("run_frames counts only instructions that ran, not the slots spent waiting after a draw", () => {
+  const d = new Debugger();
+  d.loadProgram(program(0xa300, 0xd011, 0x1202), "test"); // draw, then jump back to the draw forever
+  d.runFrames(10);
+  // Per frame: the draw (which then waits out the frame) and, from the 2nd frame on, the jump before it.
+  expect(d.instructions).toBe(1 + 1 + 9 * 2);
+});
+
 describe("run_until", () => {
   test("stops before the instruction at an address", () => {
     const d = new Debugger();
