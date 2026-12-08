@@ -9,9 +9,25 @@ import { Debugger } from "./debugger.ts";
 const machine = new Debugger();
 const server = new McpServer({ name: "chip8", version: "0.1.0" });
 
-/** A number written as hex ("2B7", "0x2B7") or a plain number. */
-const hexNumber = z
-  .union([z.number().int(), z.string().regex(/^(0x)?[0-9a-f]+$/i, "hex digits, like 2B7 or 0x2B7")])
+/**
+ * An address, written as a hex string ("2B7" or "0x2B7"). A plain number is refused: in the bug hunt, Claude
+ * sent 330 meaning hex and silently got decimal 330 (0x14A) instead.
+ */
+const hexAddress = z.union([z.string(), z.number()]).transform((v, ctx) => {
+  if (typeof v === "number") {
+    ctx.addIssue({ code: "custom", message: `Give the address as a hex string, like "${v}" or "0x${v}", not the number ${v} (decimal ${v} would be 0x${v.toString(16).toUpperCase()}).` });
+    return z.NEVER;
+  }
+  if (!/^(0x)?[0-9a-f]+$/i.test(v)) {
+    ctx.addIssue({ code: "custom", message: `"${v}" is not hex. Use hex digits, like "2B7" or "0x2B7".` });
+    return z.NEVER;
+  }
+  return parseInt(v.replace(/^0x/i, ""), 16);
+});
+
+/** A CHIP-8 key: 0 to 15 as a number, or one hex digit as a string ("A"). Not ambiguous, so both are fine. */
+const key = z
+  .union([z.number().int(), z.string().regex(/^(0x)?[0-9a-f]$/i, "one hex digit, 0 to F")])
   .transform((v) => (typeof v === "number" ? v : parseInt(v.replace(/^0x/i, ""), 16)));
 
 type Content = { type: "text"; text: string } | { type: "image"; data: string; mimeType: string };
@@ -67,7 +83,7 @@ server.registerTool(
     description:
       'Run at game speed until the next instruction is at an address, or matches an opcode pattern (4 hex digits, x = any digit: "8xx5" stops at the next 8XY5 subtraction, "Dxxx" at the next draw). Stops before running it. The instruction it starts on never counts, so calling it again finds the next match.',
     inputSchema: {
-      pc: hexNumber.optional().describe("Address to stop at, hex, e.g. 2B7"),
+      pc: hexAddress.optional().describe('Address to stop at, as a hex string, e.g. "2B7"'),
       opcode: z.string().optional().describe('Opcode pattern, e.g. "8xx5" or "00EE"'),
       max_instructions: z.number().int().min(1).max(10_000_000).default(100_000).describe("Give up after this many"),
     },
@@ -82,7 +98,7 @@ server.registerTool(
     description:
       'Press a CHIP-8 key (0-F). "down" holds it and "up" releases it, without running anything. "tap" holds it for 4 frames, releases it and runs 4 more frames, like a quick press.',
     inputSchema: {
-      key: hexNumber.describe("CHIP-8 key, 0 to F"),
+      key: key.describe('CHIP-8 key, 0 to F (a number, or a hex digit like "A")'),
       action: z.enum(["down", "up", "tap"]).default("tap"),
     },
   },
@@ -105,7 +121,7 @@ server.registerTool(
     title: "Dump memory",
     description: "Read memory as hex rows of 16 bytes, or decoded as instructions (2 bytes each). Programs start at 200, the font is at 050. Works after a crash too.",
     inputSchema: {
-      address: hexNumber.describe("Start address, hex, e.g. 200"),
+      address: hexAddress.describe('Start address, as a hex string, e.g. "200"'),
       length: z.number().int().min(1).max(1024).default(64).describe("How many bytes"),
       as_instructions: z.boolean().default(false).describe("Decode two bytes at a time as instructions"),
     },

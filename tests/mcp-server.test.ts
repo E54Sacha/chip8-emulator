@@ -32,12 +32,15 @@ test("load, run, then screenshot as text and PNG", async () => {
   expect(Buffer.from(shot.content[1].data!, "base64").subarray(1, 4).toString()).toBe("PNG");
 });
 
-test("hex arguments are accepted as strings or numbers", async () => {
+test("addresses are hex strings; a plain number is refused, since 330 could mean either", async () => {
   await call("load_rom", { rom: "IBM logo" });
-  const a = await call("dump_memory", { address: "200", length: 2 });
-  const b = await call("dump_memory", { address: 0x200, length: 2 });
-  expect(a.content[0].text).toBe("200: 00 E0");
-  expect(b.content[0].text).toBe("200: 00 E0");
+  expect((await call("dump_memory", { address: "200", length: 2 })).content[0].text).toBe("200: 00 E0");
+  expect((await call("dump_memory", { address: "0x200", length: 2 })).content[0].text).toBe("200: 00 E0");
+  // In the bug hunt, Claude sent address: 330 meaning hex, and got memory from decimal 330 (0x14A).
+  const r = await call("dump_memory", { address: 330, length: 2 });
+  expect(r.isError).toBe(true);
+  expect(r.content[0].text).toMatch(/hex string/);
+  expect(r.content[0].text).toMatch(/"330"/);
 });
 
 test("mistakes come back as errors Claude can read, not crashes", async () => {
