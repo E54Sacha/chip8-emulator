@@ -18,6 +18,7 @@
         <p>A 1970s virtual computer, emulated in your browser.</p>
       </header>
 
+      <div class="stage">
       <div class="crt">
         <canvas id="screen" aria-label="CHIP-8 screen"></canvas>
       </div>
@@ -31,7 +32,8 @@
           <p id="hint" class="hint"></p>
           <p id="credit" class="credit"></p>
           <div class="buttons">
-            <button id="pause" type="button" aria-pressed="false">Pause</button>
+            <button id="pause" type="button" aria-pressed="false" aria-keyshortcuts="P" title="Pause or resume (P)">Pause</button>
+            <button id="step" type="button" aria-keyshortcuts="N" title="Run one instruction (N)">Step</button>
             <button id="reset" type="button">Restart</button>
             <button id="sound" type="button" aria-pressed="true">Sound on</button>
           </div>
@@ -44,6 +46,15 @@
           <div id="keypad" class="keypad"></div>
         </section>
       </div>
+      </div>
+
+      <details id="cpu" class="cpu">
+        <summary>
+          <span class="cpu-title">CPU</span>
+          <span class="cpu-help">Registers, stack and memory, live. Pause, then Step one instruction at a time.</span>
+        </summary>
+        <div id="viewer" class="viewer"></div>
+      </details>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

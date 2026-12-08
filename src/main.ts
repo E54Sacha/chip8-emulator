@@ -6,6 +6,7 @@ import { Beeper } from "./ui/audio";
 import { bindKeyboard, keyboardLabel } from "./ui/keyboard";
 import { Keypad } from "./ui/keypad";
 import { Screen } from "./ui/screen";
+import { Viewer } from "./ui/viewer";
 
 const FRAME_MS = 1000 / 60;
 
@@ -15,13 +16,16 @@ const hint = $("hint");
 const credit = $("credit");
 const status = $("status");
 const pauseButton = $<HTMLButtonElement>("pause");
+const stepButton = $<HTMLButtonElement>("step");
 const resetButton = $<HTMLButtonElement>("reset");
 const soundButton = $<HTMLButtonElement>("sound");
+const cpuPanel = $<HTMLDetailsElement>("cpu");
 
 const chip8 = new Chip8();
 const screen = new Screen($<HTMLCanvasElement>("screen"));
 const beeper = new Beeper();
 const keypad = new Keypad($("keypad"), chip8.keys);
+const viewer = new Viewer($("viewer"));
 let current: Rom = ROMS[0];
 let rom: Uint8Array | null = null;
 let paused = false;
@@ -94,6 +98,24 @@ function setPaused(value: boolean) {
   paused = value;
   pauseButton.textContent = paused ? "Resume" : "Pause";
   pauseButton.setAttribute("aria-pressed", String(paused));
+  viewer.clearHighlights();
+}
+
+/** Runs one instruction. Pauses first if the game is running. */
+function stepOnce() {
+  if (crashed || !rom) return;
+  if (!paused) setPaused(true);
+  viewer.beforeStep();
+  try {
+    chip8.stepInstruction();
+  } catch (e) {
+    crash(e as Error);
+  }
+}
+
+function crash(error: Error) {
+  crashed = true;
+  setStatus(`The program stopped: ${error.message}. Press Restart to run it again.`, true);
 }
 
 function setStatus(text: string, error = false) {
@@ -106,8 +128,7 @@ function runFrame() {
   try {
     for (let s = 0; s < current.speed; s++) chip8.step();
   } catch (e) {
-    crashed = true;
-    setStatus(`The program stopped: ${(e as Error).message}. Press Restart to run it again.`, true);
+    crash(e as Error);
   }
   chip8.tickTimers();
 }
@@ -124,6 +145,8 @@ function loop(now: number) {
   }
   screen.render(chip8.display);
   keypad.update(chip8.keys);
+  if (cpuPanel.open) viewer.update(chip8);
+  stepButton.disabled = crashed || !rom;
   beeper.update(chip8.soundTimer > 0 && !paused && !crashed);
   requestAnimationFrame(loop);
 }
@@ -134,7 +157,27 @@ picker.addEventListener("change", () => {
   picker.blur(); // give the keys back to the game
 });
 pauseButton.addEventListener("click", () => setPaused(!paused));
+stepButton.addEventListener("click", stepOnce);
 resetButton.addEventListener("click", start);
+
+// P = pause / resume, N = step. Neither is a game key (see keyboard.ts).
+window.addEventListener("keydown", (event) => {
+  if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.target instanceof HTMLSelectElement) return;
+  if (event.code === "KeyP") setPaused(!paused);
+  else if (event.code === "KeyN") stepOnce();
+});
+
+// The CPU panel is always open next to the screen on wide screens, and closed by default below it on
+// smaller ones (one tap opens it).
+const wide = window.matchMedia("(min-width: 1100px)");
+const fitPanel = () => (cpuPanel.open = wide.matches);
+wide.addEventListener("change", fitPanel);
+fitPanel();
+// Wide screens: the summary isn't a toggle, so a click can't hide the panel.
+cpuPanel.querySelector("summary")!.addEventListener("click", (event) => {
+  if (wide.matches) event.preventDefault();
+});
 soundButton.addEventListener("click", () => {
   beeper.muted = !beeper.muted;
   soundButton.textContent = beeper.muted ? "Sound off" : "Sound on";
