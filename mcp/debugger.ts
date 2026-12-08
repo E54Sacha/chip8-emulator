@@ -1,7 +1,7 @@
 // What the MCP tools do, on the same CPU core as the page. Every method returns plain text for Claude
 // (or throws an Error whose message says what to do instead). server.ts only wires these to MCP.
 import { existsSync, readFileSync, realpathSync } from "node:fs";
-import { basename, extname, isAbsolute, relative } from "node:path";
+import { basename, extname, isAbsolute, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Chip8, DISPLAY_HEIGHT, DISPLAY_WIDTH, MEMORY_SIZE } from "../src/core/chip8.ts";
 import { disassemble } from "../src/core/disasm.ts";
@@ -261,16 +261,26 @@ export class Debugger {
  * path that is refused.
  */
 function safeRomPath(name: string): string | null {
-  if (/^(\\\\|\/\/)/.test(name)) throw new Error("Refused: network or device paths can't be loaded.");
+  // Every check below happens before the disk is touched: on Windows, merely checking a network path
+  // (\\server\share) can send the user's login hash to that server.
+  if (/^[\\/]{2}/.test(name)) throw new Error("Refused: network or device paths can't be loaded.");
+  const looksLikePath = /[\\/:]/.test(name);
   if (extname(name).toLowerCase() !== ".ch8") {
-    if (/[\\/]/.test(name) || existsSync(name)) throw new Error("Refused: load_rom reads only .ch8 files.");
+    if (looksLikePath) throw new Error("Refused: load_rom reads only .ch8 files.");
     return null; // a plain name that isn't a ROM title: the caller lists the titles
   }
-  if (!existsSync(name)) return null;
-  const real = realpathSync(name);
-  const inside = relative(PROJECT_DIR, real);
-  if (inside.startsWith("..") || isAbsolute(inside)) throw new Error("Refused: the .ch8 file must be inside the project folder.");
+  const resolved = resolve(PROJECT_DIR, name);
+  if (!isInside(resolved)) throw new Error("Refused: the .ch8 file must be inside the project folder.");
+  if (!existsSync(resolved)) return null;
+  // Checked again after following links, in case one inside the project points outside it.
+  const real = realpathSync(resolved);
+  if (!isInside(real)) throw new Error("Refused: the .ch8 file must be inside the project folder.");
   return real;
+}
+
+function isInside(path: string): boolean {
+  const inside = relative(PROJECT_DIR, path);
+  return inside !== "" && !inside.startsWith("..") && !isAbsolute(inside);
 }
 
 /** "8xx5" → a test on opcodes. */
