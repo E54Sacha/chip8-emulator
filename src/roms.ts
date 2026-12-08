@@ -1,5 +1,6 @@
 // The programs the page can load, from public/roms/. Each one is credited in the README.
-import { OCTO_QUIRKS, VIP_QUIRKS, type Quirks } from "./core/chip8";
+// The .ts extension lets plain Node (the MCP server) load this file too.
+import { OCTO_QUIRKS, VIP_QUIRKS, type Quirks } from "./core/chip8.ts";
 
 export type Rom = {
   file: string;
