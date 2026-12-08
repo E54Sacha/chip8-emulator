@@ -64,7 +64,7 @@ Each day ends on something you can demo.
 - [x] 60 Hz delay and sound timers
 - [x] Canvas screen (64 × 32 pixels, scaled up) and keyboard mapping (1234 / QWER / ASDF / ZXCV)
 - [x] Run the IBM logo test ROM
-- [ ] Try it in your own browser, even if it does little
+- [x] Try it in your own browser, even if it does little
 - **Demo at the end of the day:** the IBM logo is drawn on screen, and the opcode tests are green
 
 ### Day 2: Real games, on your phone
@@ -97,23 +97,23 @@ Each day ends on something you can demo.
 
 **Afternoon, ship**
 - [x] README with the demo GIF, the MCP clip, how to run it, and ROM credits
-- [ ] Portfolio card with the embedded player (add-project-to-portfolio)
-- [ ] Make the repo public (go-public)
+- [x] Portfolio card with the embedded player (add-project-to-portfolio)
+- [x] Make the repo public (go-public)
 - **Demo at the end of the day:** the emulator is playable from the portfolio, and the repo is public
 
 ## Definition of done
 
 Every item must be testable by someone else.
 
-- [ ] Every test ROM from the Timendus suite (IBM logo, opcodes, flags, quirks, keypad) shows a pass
-- [ ] Each of the 35 opcodes has at least one automated test, and CI is green
-- [ ] At least 5 games can be picked and played correctly in the browser, with the keyboard and with the touch keypad on a phone
-- [ ] Registers, stack and memory update live; pause and step work
-- [ ] The MCP server can be added to Claude Code with one command from the README, and its 4 debugging tools work
-- [ ] A GIF in the README shows Claude finding a bug through the MCP server
-- [ ] README with a demo GIF, how to run it, and a licence credit for each ROM
-- [ ] Deployed on Vercel, and playable from the portfolio card
-- [ ] The repo is public
+- [x] Every test ROM from the Timendus suite (IBM logo, opcodes, flags, quirks, keypad) shows a pass
+- [x] Each of the 35 opcodes has at least one automated test, and CI is green
+- [x] At least 5 games can be picked and played correctly in the browser, with the keyboard and with the touch keypad on a phone
+- [x] Registers, stack and memory update live; pause and step work
+- [x] The MCP server can be added to Claude Code with one command from the README, and its 4 debugging tools work
+- [x] A GIF in the README shows Claude finding a bug through the MCP server
+- [x] README with a demo GIF, how to run it, and a licence credit for each ROM
+- [x] Deployed on Vercel, and playable from the portfolio card
+- [x] The repo is public
 
 ## Risks
 
