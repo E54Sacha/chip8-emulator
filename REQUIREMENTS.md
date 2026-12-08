@@ -68,7 +68,7 @@ Each day ends on something you can demo.
 - **Demo at the end of the day:** the IBM logo is drawn on screen, and the opcode tests are green
 
 ### Day 2: Real games, on your phone
-- [ ] Run the Timendus test ROMs (opcodes, flags, quirks, keypad) and fix them until all pass
+- [x] Run the Timendus test ROMs (opcodes, flags, quirks, keypad) and fix them until all pass
 - [x] Beep with Web Audio while the sound timer runs
 - [x] Pick 5–8 public-domain or clearly licensed games, check and note each licence
 - [x] Game picker, plus the keys for each game shown under the screen

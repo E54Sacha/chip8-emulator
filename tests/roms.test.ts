@@ -82,3 +82,38 @@ test("quirks test, CHIP-8 mode: all 6 quirks match the COSMAC VIP", () => {
   runFrames(c, 600);
   expect(ascii(c)).toMatchSnapshot();
 });
+
+describe("keypad test", () => {
+  /** Loads the keypad ROM and picks a mode in its menu: 1 = EX9E, 2 = EXA1, 3 = FX0A. */
+  function keypadMode(mode: number): Chip8 {
+    const c = runRom("tests/6-keypad.ch8", 100);
+    press(c, mode);
+    runFrames(c, 30);
+    return c;
+  }
+
+  test("EX9E (skip if key down): holding 5 and A lights up exactly those two keys", () => {
+    const c = keypadMode(1);
+    c.keys[0x5] = c.keys[0xa] = true;
+    runFrames(c, 30);
+    expect(ascii(c)).toMatchSnapshot();
+  });
+
+  test("EXA1 (skip if key up): holding 5 lights up every key except 5", () => {
+    const c = keypadMode(2);
+    c.keys[0x5] = true;
+    runFrames(c, 30);
+    expect(ascii(c)).toMatchSnapshot();
+  });
+
+  test("FX0A (wait for key): waits for the release, like the COSMAC VIP, then says ALL GOOD", () => {
+    const c = keypadMode(3);
+    const waiting = ascii(c);
+    c.keys[0x7] = true;
+    runFrames(c, 30);
+    expect(ascii(c)).toBe(waiting); // still waiting while the key is held
+    c.keys[0x7] = false;
+    runFrames(c, 60);
+    expect(ascii(c)).toMatchSnapshot();
+  });
+});
