@@ -74,7 +74,7 @@ Each day ends on something you can demo.
 - [x] Game picker, plus the keys for each game shown under the screen
 - [x] On-screen 16-key touch keypad and a layout that works on a phone
 - [x] First deploy on Vercel
-- [ ] Play a game on your phone
+- [x] Play a game on your phone
 - **Demo at the end of the day:** a live URL where you pick a game and play it on a computer or a phone
 
 ### Day 3: See inside the CPU, and let Claude debug it
