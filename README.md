@@ -9,6 +9,10 @@ CHIP-8 emulator in TypeScript, playable in the browser, with an MCP debugger
 **Planned tech:** TypeScript, MCP
 ## Let Claude debug it (MCP server)
 
+![A fresh Claude Code session finds a planted bug using only the MCP tools (replay of the real session, sped up)](docs/clip/bug-hunt.gif)
+
+A random bug was planted in the CPU core, and a fresh Claude Code session with **only these tools** (no source code, no tests, no git) found it in 101 seconds: [the full story](docs/bug-hunt.md) · [video, 44 s](docs/clip/bug-hunt.mp4).
+
 `mcp/server.ts` is an [MCP](https://modelcontextprotocol.io) server on the same CPU core as the page, so Claude can load a ROM, run it and look inside the CPU:
 
 | Tool | What it does |

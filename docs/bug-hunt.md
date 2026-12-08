@@ -2,6 +2,10 @@
 
 **Date:** 2026-12-08 · **Result:** found the instruction, the exact case and the line, in 101 seconds and 36 tool calls, without reading the code first.
 
+![Replay of the real session, sped up](clip/bug-hunt.gif)
+
+[Video (44 s)](clip/bug-hunt.mp4). The clip is a replay of the real session: [clip/replay.html](clip/replay.html) plays back the tool calls, results and screenshots from the transcript ([clip/hunt-data.json](clip/hunt-data.json)), sped up. To watch it, run `npm run dev` and open `/docs/clip/replay.html`.
+
 ## The setup
 
 1. A script picked one of five candidate bugs at random: **8XY5 (subtract) sets the wrong flag when both numbers are equal** (`>=` changed to `>` in `src/core/chip8.ts`). The unit tests catch it at once (3 fail), so the hunter was not allowed to run them.

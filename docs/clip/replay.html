@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bug Hunt Replay</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap" rel="stylesheet" />
+    <!--
+      Replays the real bug hunt from hunt-data.json (extracted from the session transcript), sped up, for
+      recording the demo clip. Open it through the dev server: npm run dev, then /docs/clip/replay.html.
+      ?step=N jumps to a step (for checking the layout); ?speed=2 plays twice as fast.
+    -->
+    <style>
+      :root {
+        --bg: #1b1408;
+        --panel: #2a2010;
+        --edge: #4a3818;
+        --amber: #ffb000;
+        --amber-dim: #a87400;
+        --text: #f3e3c0;
+        --muted: #b9a47c;
+        --bad: #ff6b4a;
+        --good: #8ee06a;
+        --display: "VT323", ui-monospace, monospace;
+        --body: "IBM Plex Mono", ui-monospace, monospace;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; }
+      body {
+        background: radial-gradient(ellipse at top, #2b1f0b 0%, var(--bg) 60%);
+        color: var(--text);
+        font: 15px/1.5 var(--body);
+        overflow: hidden;
+      }
+      .frame {
+        display: grid;
+        grid-template-rows: auto 1fr;
+        gap: 18px;
+        height: 100vh;
+        padding: 22px 28px;
+      }
+      header { display: flex; justify-content: space-between; align-items: end; gap: 24px; }
+      h1 { margin: 0; font: 2.6rem/1 var(--display); color: var(--amber); text-shadow: 0 0 12px rgb(255 176 0 / 0.4); }
+      .sub { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
+      .badge {
+        flex: none;
+        padding: 6px 12px;
+        border: 1px solid var(--amber-dim);
+        border-radius: 999px;
+        color: var(--amber);
+        font-size: 0.78rem;
+        white-space: nowrap;
+      }
+      .main { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; min-height: 0; }
+
+      /* Left: the session, one tool call after another. */
+      .feed {
+        position: relative;
+        overflow: hidden;
+        padding: 14px 16px;
+        border: 2px solid var(--edge);
+        border-radius: 14px;
+        background: rgb(12 9 4 / 0.75);
+        font-size: 0.82rem;
+      }
+      .feed::before {
+        content: "";
+        position: absolute;
+        inset: 0 0 auto;
+        z-index: 1;
+        height: 90px;
+        background: linear-gradient(rgb(12 9 4), transparent);
+        pointer-events: none;
+      }
+      .feed-inner { position: absolute; left: 16px; right: 16px; bottom: 14px; display: grid; gap: 10px; }
+      .call { animation: in 220ms ease-out; }
+      .call-head { display: flex; gap: 8px; align-items: baseline; }
+      .dot { color: var(--amber); }
+      .tool { color: var(--amber); font-weight: 600; }
+      .args { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .result { margin: 3px 0 0 18px; color: #cdbb95; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+      .result .changed { color: var(--text); }
+      .result .bad { padding: 1px 6px; border-radius: 4px; background: var(--bad); color: #1b1408; font-weight: 600; }
+      .note { margin-left: 18px; color: var(--text); font-style: italic; }
+      .note::before { content: "Claude: "; color: var(--amber-dim); font-style: normal; }
+      .counter { position: absolute; top: 10px; right: 14px; z-index: 2; padding: 2px 8px; border-radius: 6px; background: var(--panel); color: var(--muted); font-size: 0.75rem; }
+
+      /* Right: the emulator screen and the evidence so far. */
+      .side { display: grid; grid-template-rows: auto 1fr; gap: 16px; min-height: 0; }
+      .crt {
+        position: relative;
+        padding: 12px;
+        border-radius: 18px;
+        background: linear-gradient(160deg, #3a2c14, #20170a);
+        box-shadow: inset 0 0 0 2px var(--edge), 0 14px 30px rgb(0 0 0 / 0.5);
+      }
+      .crt img, .crt .blank {
+        display: block;
+        width: 100%;
+        aspect-ratio: 2 / 1;
+        border-radius: 10px;
+        image-rendering: pixelated;
+        background: var(--bg);
+      }
+      .crt::after {
+        content: "";
+        position: absolute;
+        inset: 12px;
+        border-radius: 10px;
+        pointer-events: none;
+        background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.18) 0 1px, transparent 1px 3px);
+      }
+      .screen-label { margin: 8px 2px 0; color: var(--muted); font-size: 0.75rem; }
+      .evidence { display: grid; align-content: start; gap: 8px; margin: 0; padding: 0; list-style: none; }
+      .evidence h2 { margin: 0 0 2px; color: var(--muted); font: 600 0.72rem var(--body); letter-spacing: 0.08em; text-transform: uppercase; }
+      .evidence li {
+        display: grid;
+        grid-template-columns: 22px 1fr;
+        padding: 7px 10px;
+        border: 1px solid var(--edge);
+        border-radius: 8px;
+        background: var(--panel);
+        font-size: 0.85rem;
+        animation: in 260ms ease-out;
+      }
+      .evidence li.ok::before { content: "✓"; color: var(--good); }
+      .evidence li.bad::before { content: "✗"; color: var(--bad); }
+      .evidence li.bad { border-color: var(--bad); background: #4a1e12; }
+
+      /* The ending: the line it found. */
+      .ending {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        gap: 18px;
+        padding: 40px;
+        background: rgb(20 14 6 / 0.94);
+        text-align: center;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 500ms;
+      }
+      .ending.show { opacity: 1; }
+      .ending h2 { margin: 0; font: 3rem/1 var(--display); color: var(--amber); }
+      .ending .verdict { margin: 0; font-size: 1.1rem; }
+      .diff { margin: 0 auto; padding: 16px 22px; border: 2px solid var(--edge); border-radius: 12px; background: #120d05; text-align: left; font-size: 1.05rem; }
+      .diff .file { color: var(--muted); font-size: 0.85rem; }
+      .diff .minus { color: var(--bad); }
+      .diff .plus { color: var(--good); }
+      .stats { display: flex; justify-content: center; gap: 28px; color: var(--muted); }
+      .stats b { display: block; color: var(--amber); font: 2.2rem/1 var(--display); }
+      @keyframes in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    </style>
+  </head>
+  <body>
+    <div class="frame">
+      <header>
+        <div>
+          <h1>Claude hunts a planted bug in my CHIP-8 emulator</h1>
+          <p class="sub">A random bug was planted in the CPU core. A fresh Claude Code session gets only the emulator's MCP tools: no source code, no tests, no git.</p>
+        </div>
+        <span class="badge">Replay of the real session · sped up</span>
+      </header>
+      <div class="main">
+        <section class="feed" aria-label="Tool calls">
+          <span class="counter" id="counter"></span>
+          <div class="feed-inner" id="feed"></div>
+        </section>
+        <section class="side">
+          <div>
+            <div class="crt"><div class="blank" id="screen"></div></div>
+            <p class="screen-label" id="screen-label">No screenshot yet</p>
+          </div>
+          <ul class="evidence" id="evidence"><h2>Evidence so far</h2></ul>
+        </section>
+      </div>
+    </div>
+
+    <div class="ending" id="ending">
+      <h2>Found it: 8XY5 (subtract)</h2>
+      <p class="verdict">When both numbers are equal it reports a borrow (VF = 0). CHIP-8 says VF = 1.</p>
+      <pre class="diff"><span class="file">src/core/chip8.ts:279</span>
+<span class="minus">-  flag = v[x] &gt;  v[y] ? 1 : 0;</span>
+<span class="plus">+  flag = v[x] &gt;= v[y] ? 1 : 0;</span></pre>
+      <div class="stats">
+        <span><b>101 s</b>to find it</span>
+        <span><b>35</b>MCP tool calls</span>
+        <span><b>0</b>lines of code read before naming it</span>
+      </div>
+    </div>
+
+    <script type="module">
+      const params = new URLSearchParams(location.search);
+      const speed = Number(params.get("speed") ?? 1);
+      const jump = params.has("step") ? Number(params.get("step")) : null;
+      const data = await (await fetch("./hunt-data.json")).json();
+      const steps = data.steps;
+
+      // What each step proved, shown on the right when the step plays. Written from the session's own notes.
+      const EVIDENCE = {
+        2: ["ok", "Opcode test: every result ✓ (it checks results, not flags)"],
+        5: ["bad", "Flags test: one ✗, on 8XY5 (subtract), the normal case"],
+        11: ["ok", "14 − 0F → VF = 01: different numbers come out right"],
+        13: ["bad", "0A − 0A → VF = 00: no borrow happened, it should be 01"],
+        19: ["ok", "Opcode test, 78 − 8C → EC: the result itself is right"],
+        32: ["bad", "Dino Run: 09 − 09 → VF = 00, so every jump goes 3 px too high"],
+        34: ["ok", "09 − 06 → VF = 01: the jump finally turns round"],
+      };
+      // How long each step stays on screen (ms): longer where something is learned.
+      const SLOW = { 2: 2600, 5: 2800, 7: 1600, 11: 1800, 13: 2600, 19: 1500, 27: 1600, 32: 2600, 34: 1600 };
+      const INTRO = 2200;
+      const OUTRO = 5500;
+      // Values that prove the bug, shown in red in the results.
+      const BAD = { 13: /VF 0A→00/, 32: /VF 09→00/ };
+
+      const feed = document.getElementById("feed");
+      const evidence = document.getElementById("evidence");
+      const screenLabel = document.getElementById("screen-label");
+      const counter = document.getElementById("counter");
+      let lastRom = "";
+
+      const args = (input) =>
+        Object.entries(input)
+          .map(([k, v]) => `${k}: ${typeof v === "string" ? v : JSON.stringify(v)}`)
+          .join("  ");
+
+      function show(i) {
+        const s = steps[i];
+        if (s.tool === "load_rom") lastRom = s.input.rom;
+        const call = document.createElement("div");
+        call.className = "call";
+        if (s.note) {
+          const note = document.createElement("div");
+          note.className = "note";
+          note.textContent = s.note.split("\n")[0].slice(0, 150);
+          call.append(note);
+        }
+        const head = document.createElement("div");
+        head.className = "call-head";
+        head.innerHTML = `<span class="dot">●</span><span class="tool"></span><span class="args"></span>`;
+        head.querySelector(".tool").textContent = s.tool;
+        head.querySelector(".args").textContent = args(s.input);
+        call.append(head);
+
+        const result = document.createElement("div");
+        result.className = "result";
+        const lines = s.image ? ["64 × 32 screen as text, plus a PNG"] : s.result.split("\n").filter((l) => !l.startsWith("Next:") || s.tool === "step").slice(0, 3);
+        for (const line of lines) {
+          const row = document.createElement("div");
+          if (line.startsWith("Changed:")) row.className = "changed";
+          const bad = BAD[i];
+          if (bad && bad.test(line)) {
+            const [before, after] = line.split(bad);
+            row.append(before.slice(0, 120));
+            const mark = document.createElement("span");
+            mark.className = "bad";
+            mark.textContent = line.match(bad)[0];
+            row.append(mark, after.slice(0, 60));
+          } else row.textContent = line.slice(0, 130);
+          result.append(row);
+        }
+        call.append(result);
+        feed.append(call);
+        while (feed.children.length > 14) feed.firstElementChild.remove();
+
+        if (s.image) {
+          const img = document.createElement("img");
+          img.src = `data:image/png;base64,${s.image}`;
+          img.alt = `${lastRom} screen`;
+          img.id = "screen";
+          document.getElementById("screen").replaceWith(img);
+          screenLabel.textContent = `screenshot_display: ${lastRom}`;
+        }
+        if (EVIDENCE[i]) {
+          const li = document.createElement("li");
+          li.className = EVIDENCE[i][0];
+          li.textContent = EVIDENCE[i][1];
+          evidence.append(li);
+        }
+        counter.textContent = `tool call ${i + 1} / ${steps.length}`;
+      }
+
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms / speed));
+      if (jump !== null) {
+        for (let i = 0; i <= Math.min(jump, steps.length - 1); i++) show(i);
+        if (jump >= steps.length) document.getElementById("ending").classList.add("show");
+      } else {
+        await wait(INTRO);
+        for (let i = 0; i < steps.length; i++) {
+          show(i);
+          await wait(SLOW[i] ?? 650);
+        }
+        document.getElementById("ending").classList.add("show");
+        await wait(OUTRO);
+        document.body.dataset.done = "true"; // the recorder waits for this
+      }
+    </script>
+  </body>
+</html>
